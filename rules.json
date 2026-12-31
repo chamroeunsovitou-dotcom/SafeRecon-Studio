@@ -1,0 +1,136 @@
+{
+  "version": "2.0",
+  "securityHeaders": [
+    {
+      "name": "Content-Security-Policy",
+      "severity": "MEDIUM",
+      "remediation": "Define a restrictive CSP using nonce or hash directives and avoid unsafe-inline, unsafe-eval, or wildcard sources."
+    },
+    {
+      "name": "Strict-Transport-Security",
+      "severity": "MEDIUM",
+      "remediation": "Enable HSTS on HTTPS responses (for example: max-age=31536000; includeSubDomains; preload)."
+    },
+    {
+      "name": "X-Frame-Options",
+      "severity": "MEDIUM",
+      "remediation": "Set X-Frame-Options to DENY or SAMEORIGIN, or enforce framing via CSP frame-ancestors."
+    },
+    {
+      "name": "X-Content-Type-Options",
+      "severity": "LOW",
+      "remediation": "Set X-Content-Type-Options to nosniff on responses that could be MIME-sniffed."
+    },
+    {
+      "name": "Referrer-Policy",
+      "severity": "LOW",
+      "remediation": "Set Referrer-Policy to strict-origin-when-cross-origin or no-referrer to limit URL leakage."
+    },
+    {
+      "name": "Permissions-Policy",
+      "severity": "INFO",
+      "remediation": "Set Permissions-Policy to explicitly disable unused browser features such as camera, microphone, and geolocation."
+    }
+  ],
+  "secretRules": [
+    {
+      "id": "private-key",
+      "label": "Private key header",
+      "pattern": "-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----",
+      "flags": "gi",
+      "severity": "CRITICAL",
+      "remediation": "Revoke and rotate the private key immediately, remove it from logs or repositories, and review access logs."
+    },
+    {
+      "id": "aws-access-key",
+      "label": "AWS access key",
+      "pattern": "\\b((?:AKIA|ASIA)[0-9A-Z]{16})\\b",
+      "flags": "g",
+      "severity": "CRITICAL",
+      "remediation": "Revoke the AWS key, rotate credentials, and inspect CloudTrail activity for unauthorized use."
+    },
+    {
+      "id": "github-token",
+      "label": "GitHub token",
+      "pattern": "\\b((?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{20,255}))\\b",
+      "flags": "g",
+      "severity": "CRITICAL",
+      "remediation": "Revoke the GitHub token immediately, rotate it, and inspect repository and account audit logs."
+    },
+    {
+      "id": "google-api-key",
+      "label": "Google API key",
+      "pattern": "\\b(AIza[0-9A-Za-z\\-_]{35})\\b",
+      "flags": "g",
+      "severity": "HIGH",
+      "remediation": "Restrict the API key by HTTP referrer/IP and API scope, or rotate it if exposed publicly."
+    },
+    {
+      "id": "stripe-key",
+      "label": "Stripe secret/publishable key",
+      "pattern": "\\b((?:sk|rk)_(?:live|test)_[0-9A-Za-z]{16,99})\\b",
+      "flags": "g",
+      "severity": "CRITICAL",
+      "remediation": "Roll the Stripe key immediately in the dashboard and check recent API logs for unauthorized charges or reads."
+    },
+    {
+      "id": "slack-token",
+      "label": "Slack token",
+      "pattern": "\\b(xox[baprs]-[0-9A-Za-z-]{10,200})\\b",
+      "flags": "g",
+      "severity": "CRITICAL",
+      "remediation": "Revoke the Slack token, rotate app credentials, and audit workspace access events."
+    },
+    {
+      "id": "bearer-token",
+      "label": "Bearer token",
+      "pattern": "\\bBearer\\s+([A-Za-z0-9._~+\\-/]{20,500}={0,2})",
+      "flags": "gi",
+      "severity": "HIGH",
+      "remediation": "Invalidate the token, rotate credentials, and review authorization logs."
+    },
+    {
+      "id": "api-key",
+      "label": "Hardcoded API key",
+      "pattern": "(?:api[_-]?key|x-api-key|apikey)\\s*[:=]\\s*[\"']?([A-Za-z0-9_\\-.]{16,128})[\"']?",
+      "flags": "gi",
+      "severity": "HIGH",
+      "remediation": "Remove the key from source or logs, rotate it, and load it from a protected secret manager."
+    },
+    {
+      "id": "password",
+      "label": "Hardcoded password",
+      "pattern": "(?:password|passwd|pwd)\\s*[:=]\\s*(?:[\"']([^\"'\\r\\n]{8,128})[\"']|([^\\s\"'`;,]{8,128}))",
+      "flags": "gi",
+      "severity": "CRITICAL",
+      "remediation": "Change the password, remove it from source or logs, and use a secret manager or environment variables."
+    },
+    {
+      "id": "generic-token",
+      "label": "Hardcoded token/secret",
+      "pattern": "(?:auth[_-]?token|access[_-]?token|refresh[_-]?token|client[_-]?secret|session[_-]?secret)\\s*[:=]\\s*[\"']?([A-Za-z0-9_\\-.]{16,256})[\"']?",
+      "flags": "gi",
+      "severity": "HIGH",
+      "remediation": "Revoke the token or secret, remove it from source or logs, and inject it securely at runtime."
+    },
+    {
+      "id": "jwt-token",
+      "label": "JWT token",
+      "pattern": "\\b(eyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{6,})\\b",
+      "flags": "g",
+      "severity": "MEDIUM",
+      "remediation": "Verify the JWT is not a live credential, avoid logging raw tokens, and rotate signing secrets if leaked."
+    }
+  ],
+  "technologyPatterns": [
+    { "name": "nginx", "pattern": "\\bnginx(?:/[0-9.]+)?\\b", "flags": "gi" },
+    { "name": "Apache", "pattern": "\\bApache(?:/[0-9.]+)?\\b", "flags": "gi" },
+    { "name": "Microsoft IIS", "pattern": "\\bMicrosoft-IIS(?:/[0-9.]+)?\\b", "flags": "gi" },
+    { "name": "PHP", "pattern": "\\bPHP(?:/[0-9.]+)?\\b", "flags": "gi" },
+    { "name": "Express", "pattern": "\\bExpress(?:/[0-9.]+)?\\b", "flags": "gi" },
+    { "name": "Cloudflare", "pattern": "\\bcloudflare\\b", "flags": "gi" },
+    { "name": "ASP.NET", "pattern": "\\bASP\\.NET(?:/[0-9.]+)?\\b", "flags": "gi" },
+    { "name": "Node.js", "pattern": "\\bNode\\.js(?:/[0-9.]+)?\\b", "flags": "gi" },
+    { "name": "OpenSSL", "pattern": "\\bOpenSSL(?:/[0-9.a-z]+)?\\b", "flags": "gi" }
+  ]
+}

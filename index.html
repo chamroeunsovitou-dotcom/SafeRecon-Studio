@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="SafeRecon Studio — 100% client-side defensive security auditor for HTTP headers, cookies, logs, configs, and leaked secrets. Zero network requests, zero telemetry.">
+  <meta property="og:title" content="SafeRecon Studio">
+  <meta property="og:description" content="100% client-side defensive security auditor for HTTP headers, server logs, configs, and secret leak detection.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0d1117">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1117'/%3E%3Cpath d='M32 10L14 18v14c0 12 7.7 22.8 18 26 10.3-3.2 18-14 18-26V18L32 10z' fill='none' stroke='%2358a6ff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M24 33l6 6 12-13' fill='none' stroke='%233fb950' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <title>SafeRecon Studio — Client-Side Defensive Security Auditor</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">LOCAL-ONLY DEFENSIVE AUDITOR</p>
+      <h1>SafeRecon Studio</h1>
+      <p class="subtitle">Paste or drop logs, HTTP headers, configs, or snippets for instant browser-only triage.</p>
+    </div>
+    <div class="header-meta">
+      <div class="status-pill" id="rules-status" role="status">Loading rules...</div>
+    </div>
+  </header>
+
+  <main class="app-grid">
+    <section class="panel input-panel" id="drop-zone" aria-labelledby="input-heading">
+      <div class="panel-heading">
+        <div>
+          <p class="stage-label">INPUT WORKSPACE</p>
+          <h2 id="input-heading">Audit Payload</h2>
+        </div>
+        <div class="header-actions">
+          <label class="button secondary file-label" for="file-input">Load File</label>
+          <input type="file" id="file-input" accept=".txt,.log,.conf,.cfg,.env,.json,.yaml,.yml,.ini,.http,.md,.js,.ts,.py,.php" hidden>
+          <button class="button secondary" id="sample-button" type="button">Load Sample Payload</button>
+        </div>
+      </div>
+      <label for="audit-input">HTTP headers, server logs, config files, or source snippets <span class="hint">(or drag &amp; drop a text file, max 2 MB)</span></label>
+      <textarea id="audit-input" spellcheck="false" autocomplete="off" placeholder="Paste text here. Processing stays 100% inside your browser — nothing is uploaded."></textarea>
+      <div class="input-actions">
+        <button class="button primary" id="analyze-button" type="button">Run Defensive Analysis</button>
+        <button class="button secondary" id="clear-button" type="button">Clear Session</button>
+        <span class="shortcut-hint">Shortcut: <kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+      </div>
+      <p class="inline-status" id="inline-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="summary-grid" aria-label="Audit summary">
+      <article class="metric-card">
+        <div>
+          <span>Total Findings</span>
+          <strong id="total-count">0</strong>
+        </div>
+        <div class="severity-chips" id="severity-chips" aria-label="Severity breakdown">
+          <button type="button" class="chip CRITICAL" data-severity="CRITICAL">CRIT 0</button>
+          <button type="button" class="chip HIGH" data-severity="HIGH">HIGH 0</button>
+          <button type="button" class="chip MEDIUM" data-severity="MEDIUM">MED 0</button>
+          <button type="button" class="chip LOW" data-severity="LOW">LOW 0</button>
+          <button type="button" class="chip INFO" data-severity="INFO">INFO 0</button>
+        </div>
+      </article>
+      <article class="metric-card critical">
+        <span>Critical / High</span>
+        <strong id="critical-high-count">0</strong>
+      </article>
+      <article class="metric-card score" id="score-card">
+        <span>Security Posture Score</span>
+        <strong><span id="score-value">100</span><small>/100</small></strong>
+      </article>
+    </section>
+
+    <section class="panel findings-panel" aria-labelledby="findings-heading">
+      <div class="panel-heading findings-heading">
+        <div>
+          <p class="stage-label">STRUCTURED FINDINGS</p>
+          <h2 id="findings-heading">Dashboard</h2>
+        </div>
+        <div class="filter-controls">
+          <div>
+            <label for="search-filter">Search</label>
+            <input id="search-filter" type="search" placeholder="Filter evidence or title...">
+          </div>
+          <div>
+            <label for="severity-filter">Severity</label>
+            <select id="severity-filter">
+              <option value="ALL">All severities</option>
+              <option value="CRITICAL">Critical</option>
+              <option value="HIGH">High</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="LOW">Low</option>
+              <option value="INFO">Info</option>
+            </select>
+          </div>
+          <div>
+            <label for="category-filter">Category</label>
+            <select id="category-filter">
+              <option value="ALL">All categories</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Title / Category</th>
+              <th>Severity</th>
+              <th>Evidence</th>
+              <th>Remediation</th>
+            </tr>
+          </thead>
+          <tbody id="findings-body"></tbody>
+        </table>
+        <div class="empty-state" id="empty-state">No findings yet. Paste a payload and run analysis.</div>
+      </div>
+    </section>
+
+    <section class="panel export-panel" aria-labelledby="export-heading">
+      <div>
+        <p class="stage-label">SAFE EXPORT</p>
+        <h2 id="export-heading">Export Audit Report</h2>
+        <p>Download JSON or Markdown for notes, tickets, or GitHub issues. Secret detections are masked automatically.</p>
+      </div>
+      <div class="export-actions">
+        <button class="button secondary" id="copy-md-button" type="button">Copy Markdown</button>
+        <button class="button secondary" id="export-json-button" type="button">Export JSON</button>
+        <button class="button secondary" id="export-md-button" type="button">Export Markdown</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>100% client-side</span>
+    <span>Strict CSP enforced</span>
+    <span>No network scanning</span>
+    <span>No telemetry</span>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
